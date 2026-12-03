@@ -9,8 +9,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity 
-@Table(name = "despesa")
-public class receita {
+@Table(name = "receita")
+public class Receita {
     @Id 
     @GeneratedValue (strategy = GenerationType.IDENTITY)
     private int id_receita;

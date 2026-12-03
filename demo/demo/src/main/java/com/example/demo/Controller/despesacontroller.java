@@ -8,11 +8,11 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
 
     @RestController 
-    @RequestMapping 
+    @RequestMapping ("/api/wflow/despesas")
     @CrossOrigin (origins = "*")
-public class usuariocontroller {
+public class despesacontroller {
     
     @Autowired 
-    private Usuariorepository usuariorepository;
+    private despesaService;
     
 }

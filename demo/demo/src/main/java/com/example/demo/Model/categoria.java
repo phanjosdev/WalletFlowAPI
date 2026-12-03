@@ -1,6 +1,6 @@
 package com.example.demo.Model;
 import com.example.demo.Enums.TipoCategoria;
-import java.time.LocalDate;
+
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 @Entity 
 @Table(name = "categorias")
-public class categoria {
+public class Categoria {
     @Id 
     @GeneratedValue (strategy = GenerationType.IDENTITY)
     private int id_categoria;

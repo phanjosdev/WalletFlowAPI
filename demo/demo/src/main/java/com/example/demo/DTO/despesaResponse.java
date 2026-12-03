@@ -2,7 +2,7 @@ package com.example.demo.DTO;
 
 import java.time.LocalDateTime;
 
-public record despesaResponse(
+public record DespesaResponse(
     int id_despesa,
     String nome,
     int valor,

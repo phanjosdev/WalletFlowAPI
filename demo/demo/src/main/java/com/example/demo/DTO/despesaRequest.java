@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 
-public class despesaRequest {
+public class DespesaRequest {
     @NotBlank @Size(min = 2, max = 100) String nome;
     @NotNull @Positive int valor;
     @NotNull @PastOrPresent LocalDateTime Data;
