@@ -102,9 +102,7 @@ public class DespesaService {
         return response;
     }
 
-    public DespesaResponse atualizarDespesa(
-            Integer idDespesa,
-            DespesaRequest request) {
+    public DespesaResponse atualizarDespesa(Integer idDespesa,DespesaRequest request) {
 
         Despesa despesa = despesaRepository.findById(idDespesa)
             .orElseThrow(() -> new RuntimeException("Despesa não encontrada"));

@@ -1,8 +1,11 @@
 package com.example.demo.controller;
 
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.demo.dto.DespesaRequest;
 import com.example.demo.service.DespesaService;
 
 @RestController
@@ -15,5 +18,9 @@ public class DespesaController {
         this.despesaService = despesaService;
     }
 
-    // Adicionar os endpoints HTTP depois de concluir o DespesaService.
+    @PostMapping
+    public DespesaResponse criarDespesa(@RequestBody DespesaRequest request){
+        return despesaService.criarDespesa(request);
+    }
+
 }
