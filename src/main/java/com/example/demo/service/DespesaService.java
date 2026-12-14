@@ -42,7 +42,7 @@ public class DespesaService {
         despesa.setData(request.getData());
         despesa.setObservacao(request.getObservacao());
         despesa.setCategoria(categoria);
-        // despesa.setUsuario(usuario);
+        //despesa.setUsuario(usuario);
 
         Despesa despesaSalva = despesaRepository.save(despesa);
 

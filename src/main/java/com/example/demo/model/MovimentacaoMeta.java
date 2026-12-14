@@ -31,18 +31,43 @@ public class MovimentacaoMeta {
     @JoinColumn(name = "meta_id", nullable = false)
     private MetaFinanceira metaFinanceira;
 
-    public Integer getIdMovimentacao() { return idMovimentacao; }
-    public void setIdMovimentacao(Integer idMovimentacao) { this.idMovimentacao = idMovimentacao; }
+    public Integer getIdMovimentacao() {
+        return idMovimentacao;
+    }
 
-    public BigDecimal getValor() { return valor; }
-    public void setValor(BigDecimal valor) { this.valor = valor; }
+    public void setIdMovimentacao(Integer idMovimentacao) {
+        this.idMovimentacao = idMovimentacao;
+    }
 
-    public LocalDate getData() { return data; }
-    public void setData(LocalDate data) { this.data = data; }
+    public BigDecimal getValor() {
+        return valor;
+    }
 
-    public TipoMovimentacaoMeta getTipoMovimentacao() { return tipoMovimentacao; }
-    public void setTipoMovimentacao(TipoMovimentacaoMeta tipoMovimentacao) { this.tipoMovimentacao = tipoMovimentacao; }
+    public void setValor(BigDecimal valor) {
+        this.valor = valor;
+    }
 
-    public MetaFinanceira getMetaFinanceira() { return metaFinanceira; }
-    public void setMetaFinanceira(MetaFinanceira metaFinanceira) { this.metaFinanceira = metaFinanceira; }
+    public LocalDate getData() {
+        return data;
+    }
+
+    public void setData(LocalDate data) {
+        this.data = data;
+    }
+
+    public TipoMovimentacaoMeta getTipoMovimentacao() {
+        return tipoMovimentacao;
+    }
+
+    public void setTipoMovimentacao(TipoMovimentacaoMeta tipoMovimentacao) {
+        this.tipoMovimentacao = tipoMovimentacao;
+    }
+
+    public MetaFinanceira getMetaFinanceira() {
+        return metaFinanceira;
+    }
+
+    public void setMetaFinanceira(MetaFinanceira metaFinanceira) {
+        this.metaFinanceira = metaFinanceira;
+    }
 }
