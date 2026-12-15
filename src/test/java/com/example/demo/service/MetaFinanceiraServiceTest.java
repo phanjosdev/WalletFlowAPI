@@ -22,15 +22,21 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.example.demo.dto.MetaFinanceiraRequest;
+import com.example.demo.enums.TipoMovimentacaoMeta;
 import com.example.demo.model.MetaFinanceira;
+import com.example.demo.model.MovimentacaoMeta;
 import com.example.demo.model.Usuario;
 import com.example.demo.repository.MetaFinanceiraRepository;
+import com.example.demo.repository.MovimentacaoMetaRepository;
 
 @ExtendWith(MockitoExtension.class)
 class MetaFinanceiraServiceTest {
 
     @Mock
     MetaFinanceiraRepository repository;
+
+    @Mock
+    MovimentacaoMetaRepository movimentacaoRepository;
 
     @InjectMocks
     MetaFinanceiraService service;
@@ -72,6 +78,17 @@ class MetaFinanceiraServiceTest {
         return m;
     }
 
+    private MovimentacaoMeta movimentacao(
+            String valor, TipoMovimentacaoMeta tipo) {
+
+        MovimentacaoMeta movimentacao = new MovimentacaoMeta();
+        movimentacao.setValor(new BigDecimal(valor));
+        movimentacao.setTipoMovimentacao(tipo);
+        movimentacao.setMetaFinanceira(meta());
+
+        return movimentacao;
+    }
+
     @Test
     void deveCriarMetaAssociadaAoUsuario() {
         Usuario u = new Usuario();
@@ -86,7 +103,10 @@ class MetaFinanceiraServiceTest {
         var response = service.criarMeta(request(), u);
 
         assertEquals(1, response.idMeta());
+        assertEquals(0, response.valorAcumulado().compareTo(BigDecimal.ZERO));
+
         verify(repository).save(argThat(m -> m.getUsuario() == u));
+        verify(movimentacaoRepository).findByMetaFinanceira(any(MetaFinanceira.class));
     }
 
     @Test
@@ -156,5 +176,49 @@ class MetaFinanceiraServiceTest {
         assertThrows(RuntimeException.class, () -> service.excluirMeta(99));
 
         verify(repository, never()).delete(any());
+    }
+
+    @Test
+    void deveCalcularValorAcumuladoSubtraindoRetiradasDasAdicoes() {
+        MetaFinanceira meta = meta();
+
+        List<MovimentacaoMeta> movimentacoes = List.of(
+                movimentacao("500.00", TipoMovimentacaoMeta.ADICAO),
+                movimentacao("200.00", TipoMovimentacaoMeta.ADICAO),
+                movimentacao("150.00", TipoMovimentacaoMeta.RETIRADA)
+        );
+
+        when(repository.findByIdMetaAndUsuario_IdUsuario(1, usuarioId))
+                .thenReturn(Optional.of(meta));
+
+        when(movimentacaoRepository.findByMetaFinanceira(meta))
+                .thenReturn(movimentacoes);
+
+        var response = service.buscarPorId(1);
+
+        assertEquals(
+                0,
+                response.valorAcumulado().compareTo(new BigDecimal("550.00"))
+        );
+
+        verify(movimentacaoRepository).findByMetaFinanceira(meta);
+    }
+
+    @Test
+    void deveRetornarZeroQuandoMetaNaoPossuirMovimentacoes() {
+        MetaFinanceira meta = meta();
+
+        when(repository.findByIdMetaAndUsuario_IdUsuario(1, usuarioId))
+                .thenReturn(Optional.of(meta));
+
+        when(movimentacaoRepository.findByMetaFinanceira(meta))
+                .thenReturn(List.of());
+
+        var response = service.buscarPorId(1);
+
+        assertEquals(
+                0,
+                response.valorAcumulado().compareTo(BigDecimal.ZERO)
+        );
     }
 }

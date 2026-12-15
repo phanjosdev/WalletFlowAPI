@@ -1,6 +1,6 @@
 
 package com.example.demo.service;
-
+import org.springframework.transaction.annotation.Transactional;
 import com.example.demo.dto.MovimentacaoMetaRequest;
 import com.example.demo.dto.MovimentacaoMetaResponse;
 import com.example.demo.enums.TipoMovimentacaoMeta;
@@ -36,6 +36,7 @@ public class MovimentacaoMetaService {
         return (Integer) authentication.getPrincipal();
     }
 
+    @Transactional
     public MovimentacaoMetaResponse criarMovimentacao(
             Integer idMeta,
             MovimentacaoMetaRequest request) {
@@ -43,8 +44,8 @@ public class MovimentacaoMetaService {
         Integer usuarioId = obterUsuarioId();
 
         MetaFinanceira meta = metaFinanceiraRepository
-                .findByIdMetaAndUsuario_IdUsuario(idMeta, usuarioId)
-                .orElseThrow(() -> new RuntimeException("Meta não encontrada."));
+        .buscarMetaComBloqueio(idMeta, usuarioId)
+        .orElseThrow(() -> new RuntimeException("Meta não encontrada."));
 
         BigDecimal saldoAtual = calcularSaldo(meta);
 

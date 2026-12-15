@@ -96,7 +96,7 @@ class MovimentacaoMetaServiceTest {
     void deveCriarAdicao() {
         MetaFinanceira meta = meta();
 
-        when(metaRepository.findByIdMetaAndUsuario_IdUsuario(1, usuarioId))
+        when(metaRepository.buscarMetaComBloqueio(1, usuarioId))
                 .thenReturn(Optional.of(meta));
 
         when(movimentacaoRepository.findByMetaFinanceira(meta))
@@ -114,6 +114,8 @@ class MovimentacaoMetaServiceTest {
         );
 
         assertEquals(5, response.idMovimentacao());
+
+        verify(metaRepository).buscarMetaComBloqueio(1, usuarioId);
         verify(movimentacaoRepository).save(any(MovimentacaoMeta.class));
     }
 
@@ -121,7 +123,7 @@ class MovimentacaoMetaServiceTest {
     void devePermitirRetiradaDentroDoSaldo() {
         MetaFinanceira meta = meta();
 
-        when(metaRepository.findByIdMetaAndUsuario_IdUsuario(1, usuarioId))
+        when(metaRepository.buscarMetaComBloqueio(1, usuarioId))
                 .thenReturn(Optional.of(meta));
 
         when(movimentacaoRepository.findByMetaFinanceira(meta))
@@ -132,19 +134,23 @@ class MovimentacaoMetaServiceTest {
                         )
                 ));
 
-        when(movimentacaoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(movimentacaoRepository.save(any()))
+                .thenAnswer(inv -> inv.getArgument(0));
 
         assertDoesNotThrow(() -> service.criarMovimentacao(
                 1,
                 request(new BigDecimal("50.00"), TipoMovimentacaoMeta.RETIRADA)
         ));
+
+        verify(metaRepository).buscarMetaComBloqueio(1, usuarioId);
+        verify(movimentacaoRepository).save(any(MovimentacaoMeta.class));
     }
 
     @Test
     void deveImpedirRetiradaAcimaDoSaldo() {
         MetaFinanceira meta = meta();
 
-        when(metaRepository.findByIdMetaAndUsuario_IdUsuario(1, usuarioId))
+        when(metaRepository.buscarMetaComBloqueio(1, usuarioId))
                 .thenReturn(Optional.of(meta));
 
         when(movimentacaoRepository.findByMetaFinanceira(meta))
@@ -160,12 +166,13 @@ class MovimentacaoMetaServiceTest {
                 request(new BigDecimal("150.00"), TipoMovimentacaoMeta.RETIRADA)
         ));
 
+        verify(metaRepository).buscarMetaComBloqueio(1, usuarioId);
         verify(movimentacaoRepository, never()).save(any());
     }
 
     @Test
     void deveFalharQuandoMetaNaoExistirOuNaoPertencerAoUsuarioAoCriar() {
-        when(metaRepository.findByIdMetaAndUsuario_IdUsuario(99, usuarioId))
+        when(metaRepository.buscarMetaComBloqueio(99, usuarioId))
                 .thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class, () -> service.criarMovimentacao(
@@ -173,6 +180,7 @@ class MovimentacaoMetaServiceTest {
                 request(new BigDecimal("10.00"), TipoMovimentacaoMeta.ADICAO)
         ));
 
+        verify(metaRepository).buscarMetaComBloqueio(99, usuarioId);
         verify(movimentacaoRepository, never()).save(any());
     }
 
