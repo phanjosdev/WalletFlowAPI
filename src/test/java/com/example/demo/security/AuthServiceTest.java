@@ -20,7 +20,6 @@ import com.example.demo.auth.AuthResponse;
 import com.example.demo.auth.AuthService;
 import com.example.demo.model.Usuario;
 import com.example.demo.repository.UsuarioRepository;
-import com.example.demo.security.JwtService;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -49,10 +48,13 @@ class AuthServiceTest {
         usuario.setEmailUsuario("teste@walletflow.com");
         usuario.setSenhaUsuario("senha-criptografada");
 
-        when(usuarioRepository.findByEmailUsuario(request.getEmail()))
+        when(usuarioRepository.findByEmailUsuarioIgnoreCase(
+                "teste@walletflow.com"))
                 .thenReturn(Optional.of(usuario));
 
-        when(passwordEncoder.matches(request.getSenha(), usuario.getSenhaUsuario()))
+        when(passwordEncoder.matches(
+                request.getSenha(),
+                usuario.getSenhaUsuario()))
                 .thenReturn(true);
 
         when(jwtService.gerarToken(1))
@@ -61,6 +63,13 @@ class AuthServiceTest {
         AuthResponse response = authService.login(request);
 
         assertEquals("token-falso", response.token());
+
+        verify(usuarioRepository).findByEmailUsuarioIgnoreCase(
+                "teste@walletflow.com");
+
+        verify(passwordEncoder).matches(
+                "Senha123",
+                "senha-criptografada");
 
         verify(jwtService).gerarToken(1);
     }
@@ -72,13 +81,17 @@ class AuthServiceTest {
         request.setEmail("inexistente@email.com");
         request.setSenha("Senha123");
 
-        when(usuarioRepository.findByEmailUsuario(request.getEmail()))
+        when(usuarioRepository.findByEmailUsuarioIgnoreCase(
+                "inexistente@email.com"))
                 .thenReturn(Optional.empty());
 
         assertThrows(
                 BadCredentialsException.class,
                 () -> authService.login(request)
         );
+
+        verify(passwordEncoder, never()).matches(any(), any());
+        verify(jwtService, never()).gerarToken(any());
     }
 
     @Test
@@ -93,10 +106,13 @@ class AuthServiceTest {
         usuario.setEmailUsuario("teste@walletflow.com");
         usuario.setSenhaUsuario("senha-criptografada");
 
-        when(usuarioRepository.findByEmailUsuario(request.getEmail()))
+        when(usuarioRepository.findByEmailUsuarioIgnoreCase(
+                "teste@walletflow.com"))
                 .thenReturn(Optional.of(usuario));
 
-        when(passwordEncoder.matches(request.getSenha(), usuario.getSenhaUsuario()))
+        when(passwordEncoder.matches(
+                "SenhaErrada",
+                "senha-criptografada"))
                 .thenReturn(false);
 
         assertThrows(
@@ -104,6 +120,40 @@ class AuthServiceTest {
                 () -> authService.login(request)
         );
 
-        verify(jwtService, never()).gerarToken(1);
+        verify(jwtService, never()).gerarToken(any());
+    }
+
+    @Test
+    void devePermitirLoginComEmailEmLetrasMaiusculas() {
+
+        AuthRequest request = new AuthRequest();
+        request.setEmail("TESTE@WALLETFLOW.COM");
+        request.setSenha("Senha123");
+
+        Usuario usuario = new Usuario();
+        usuario.setIdUsuario(1);
+        usuario.setEmailUsuario("teste@walletflow.com");
+        usuario.setSenhaUsuario("senha-criptografada");
+
+        when(usuarioRepository.findByEmailUsuarioIgnoreCase(
+                "teste@walletflow.com"))
+                .thenReturn(Optional.of(usuario));
+
+        when(passwordEncoder.matches(
+                "Senha123",
+                "senha-criptografada"))
+                .thenReturn(true);
+
+        when(jwtService.gerarToken(1))
+                .thenReturn("token-falso");
+
+        AuthResponse response = authService.login(request);
+
+        assertEquals("token-falso", response.token());
+
+        verify(usuarioRepository).findByEmailUsuarioIgnoreCase(
+                "teste@walletflow.com");
+
+        verify(jwtService).gerarToken(1);
     }
 }

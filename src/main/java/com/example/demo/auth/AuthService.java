@@ -1,5 +1,6 @@
-
 package com.example.demo.auth;
+
+import java.util.Locale;
 
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,8 +29,12 @@ public class AuthService {
 
     public AuthResponse login(AuthRequest request) {
 
+        String email = request.getEmail()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
         Usuario usuario = usuarioRepository
-                .findByEmailUsuario(request.getEmail())
+                .findByEmailUsuarioIgnoreCase(email)
                 .orElseThrow(() -> new BadCredentialsException(
                         "E-mail ou senha inválidos."
                 ));
