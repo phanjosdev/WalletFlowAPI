@@ -45,12 +45,14 @@ public class JwtService {
     public boolean tokenValido(String token) {
 
         try {
-            Jwts.parser()
+            String subject = Jwts.parser()
                     .verifyWith(chave)
                     .build()
-                    .parseSignedClaims(token);
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .getSubject();
 
-            return true;
+            return subject != null && Integer.parseInt(subject) > 0;
 
         } catch (JwtException | IllegalArgumentException e) {
             return false;

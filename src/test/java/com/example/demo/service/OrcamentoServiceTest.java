@@ -1,3 +1,4 @@
+
 package com.example.demo.service;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -8,11 +9,15 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.example.demo.dto.OrcamentoRequest;
 import com.example.demo.enums.TipoCategoria;
@@ -24,9 +29,30 @@ import com.example.demo.repository.OrcamentoRepository;
 
 @ExtendWith(MockitoExtension.class)
 class OrcamentoServiceTest {
-    @Mock OrcamentoRepository orcamentoRepository;
-    @Mock CategoriaRepository categoriaRepository;
-    @InjectMocks OrcamentoService service;
+
+    @Mock
+    OrcamentoRepository orcamentoRepository;
+
+    @Mock
+    CategoriaRepository categoriaRepository;
+
+    @InjectMocks
+    OrcamentoService service;
+
+    private final Integer usuarioId = 7;
+
+    @BeforeEach
+    void configurarUsuarioAutenticado() {
+        var authentication =
+                new UsernamePasswordAuthenticationToken(usuarioId, null);
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    @AfterEach
+    void limparContexto() {
+        SecurityContextHolder.clearContext();
+    }
 
     private Categoria categoria() {
         Categoria c = new Categoria();
@@ -52,14 +78,22 @@ class OrcamentoServiceTest {
         o.setMesReferencia(12);
         o.setAnoReferencia(2026);
         o.setCategoria(categoria());
+
+        Usuario usuario = new Usuario();
+        usuario.setIdUsuario(usuarioId);
+        o.setUsuario(usuario);
+
         return o;
     }
 
     @Test
     void deveCriarOrcamentoComUsuario() {
         Usuario u = new Usuario();
-        u.setIdUsuario(7);
-        when(categoriaRepository.findById(2)).thenReturn(Optional.of(categoria()));
+        u.setIdUsuario(usuarioId);
+
+        when(categoriaRepository.findById(2))
+                .thenReturn(Optional.of(categoria()));
+
         when(orcamentoRepository.save(any())).thenAnswer(inv -> {
             Orcamento o = inv.getArgument(0);
             o.setIdOrcamento(4);
@@ -76,36 +110,53 @@ class OrcamentoServiceTest {
     void deveRejeitarCategoriaDeReceita() {
         Categoria c = categoria();
         c.setTipoCategoria(TipoCategoria.RECEITA);
-        when(categoriaRepository.findById(2)).thenReturn(Optional.of(c));
+
+        when(categoriaRepository.findById(2))
+                .thenReturn(Optional.of(c));
 
         assertThrows(RuntimeException.class,
                 () -> service.criarOrcamento(request(), new Usuario()));
+
         verify(orcamentoRepository, never()).save(any());
     }
 
     @Test
-    void deveListarOrcamentos() {
-        when(orcamentoRepository.findAll()).thenReturn(List.of(orcamento()));
+    void deveListarOrcamentosDoUsuarioAutenticado() {
+        when(orcamentoRepository.findAllByUsuario_IdUsuario(usuarioId))
+                .thenReturn(List.of(orcamento()));
+
         assertEquals(1, service.listarOrcamentos().size());
+
+        verify(orcamentoRepository).findAllByUsuario_IdUsuario(usuarioId);
+        verify(orcamentoRepository, never()).findAll();
     }
 
     @Test
-    void deveBuscarOrcamento() {
-        when(orcamentoRepository.findById(4)).thenReturn(Optional.of(orcamento()));
+    void deveBuscarOrcamentoDoUsuario() {
+        when(orcamentoRepository.findByIdOrcamentoAndUsuario_IdUsuario(4, usuarioId))
+                .thenReturn(Optional.of(orcamento()));
+
         assertEquals(4, service.buscarPorId(4).id());
     }
 
     @Test
-    void deveFalharAoBuscarOrcamentoInexistente() {
-        when(orcamentoRepository.findById(99)).thenReturn(Optional.empty());
+    void deveFalharAoBuscarOrcamentoInexistenteOuDeOutroUsuario() {
+        when(orcamentoRepository.findByIdOrcamentoAndUsuario_IdUsuario(99, usuarioId))
+                .thenReturn(Optional.empty());
+
         assertThrows(RuntimeException.class, () -> service.buscarPorId(99));
     }
 
     @Test
-    void deveAtualizarOrcamento() {
+    void deveAtualizarOrcamentoDoUsuario() {
         Orcamento o = orcamento();
-        when(orcamentoRepository.findById(4)).thenReturn(Optional.of(o));
-        when(categoriaRepository.findById(2)).thenReturn(Optional.of(categoria()));
+
+        when(orcamentoRepository.findByIdOrcamentoAndUsuario_IdUsuario(4, usuarioId))
+                .thenReturn(Optional.of(o));
+
+        when(categoriaRepository.findById(2))
+                .thenReturn(Optional.of(categoria()));
+
         when(orcamentoRepository.save(o)).thenReturn(o);
 
         var response = service.atualizarOrcamento(4, request());
@@ -115,10 +166,36 @@ class OrcamentoServiceTest {
     }
 
     @Test
-    void deveExcluirOrcamento() {
+    void deveFalharAoAtualizarOrcamentoDeOutroUsuario() {
+        when(orcamentoRepository.findByIdOrcamentoAndUsuario_IdUsuario(99, usuarioId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> service.atualizarOrcamento(99, request()));
+
+        verify(orcamentoRepository, never()).save(any());
+        verify(categoriaRepository, never()).findById(any());
+    }
+
+    @Test
+    void deveExcluirOrcamentoDoUsuario() {
         Orcamento o = orcamento();
-        when(orcamentoRepository.findById(4)).thenReturn(Optional.of(o));
+
+        when(orcamentoRepository.findByIdOrcamentoAndUsuario_IdUsuario(4, usuarioId))
+                .thenReturn(Optional.of(o));
+
         service.excluirOrcamento(4);
+
         verify(orcamentoRepository).delete(o);
+    }
+
+    @Test
+    void deveImpedirExclusaoDeOrcamentoDeOutroUsuario() {
+        when(orcamentoRepository.findByIdOrcamentoAndUsuario_IdUsuario(99, usuarioId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.excluirOrcamento(99));
+
+        verify(orcamentoRepository, never()).delete(any());
     }
 }

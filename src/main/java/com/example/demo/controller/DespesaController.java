@@ -1,3 +1,4 @@
+
 package com.example.demo.controller;
 
 import com.example.demo.dto.DespesaRequest;
@@ -5,6 +6,8 @@ import com.example.demo.dto.DespesaResponse;
 import com.example.demo.service.DespesaService;
 
 import java.util.List;
+
+import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +29,9 @@ public class DespesaController {
     }
 
     @PostMapping
-    public DespesaResponse criarDespesa(@RequestBody DespesaRequest request) {
+    public DespesaResponse criarDespesa(
+            @Valid @RequestBody DespesaRequest request) {
+
         return despesaService.criarDespesa(request);
     }
 
@@ -38,7 +43,7 @@ public class DespesaController {
     @PutMapping("/{id}")
     public DespesaResponse atualizarDespesa(
             @PathVariable Integer id,
-            @RequestBody DespesaRequest request) {
+            @Valid @RequestBody DespesaRequest request) {
 
         return despesaService.atualizarDespesa(id, request);
     }

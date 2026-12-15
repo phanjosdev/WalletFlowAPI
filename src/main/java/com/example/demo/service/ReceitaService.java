@@ -4,6 +4,8 @@ package com.example.demo.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.dto.ReceitaRequest;
@@ -11,23 +13,40 @@ import com.example.demo.dto.ReceitaResponse;
 import com.example.demo.enums.TipoCategoria;
 import com.example.demo.model.Categoria;
 import com.example.demo.model.Receita;
+import com.example.demo.model.Usuario;
 import com.example.demo.repository.CategoriaRepository;
 import com.example.demo.repository.ReceitaRepository;
+import com.example.demo.repository.UsuarioRepository;
 
 @Service
 public class ReceitaService {
 
     private final ReceitaRepository receitaRepository;
     private final CategoriaRepository categoriaRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public ReceitaService(
             ReceitaRepository receitaRepository,
-            CategoriaRepository categoriaRepository) {
+            CategoriaRepository categoriaRepository,
+            UsuarioRepository usuarioRepository) {
         this.receitaRepository = receitaRepository;
         this.categoriaRepository = categoriaRepository;
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    private Integer obterUsuarioId() {
+        Authentication authentication =
+            SecurityContextHolder.getContext().getAuthentication();
+
+        return (Integer) authentication.getPrincipal();
     }
 
     public ReceitaResponse criarReceita(ReceitaRequest request) {
+
+        Integer usuarioId = obterUsuarioId();
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+            .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         Categoria categoria = categoriaRepository.findById(request.getCategoriaId())
             .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
@@ -42,9 +61,7 @@ public class ReceitaService {
         receita.setData(request.getData());
         receita.setObservacao(request.getObservacao());
         receita.setCategoria(categoria);
-
-        // A associação com o usuário será implementada com a autenticação.
-        // receita.setUsuario(usuario);
+        receita.setUsuario(usuario);
 
         Receita receitaSalva = receitaRepository.save(receita);
 
@@ -53,7 +70,11 @@ public class ReceitaService {
 
     public List<ReceitaResponse> listarReceitas() {
 
-        List<Receita> receitas = receitaRepository.findAll();
+        Integer usuarioId = obterUsuarioId();
+
+        List<Receita> receitas =
+            receitaRepository.findAllByUsuario_IdUsuario(usuarioId);
+
         List<ReceitaResponse> responses = new ArrayList<>();
 
         for (int i = 0; i < receitas.size(); i++) {
@@ -67,7 +88,10 @@ public class ReceitaService {
 
     public ReceitaResponse buscarReceitaPorId(Integer idReceita) {
 
-        Receita receita = receitaRepository.findById(idReceita)
+        Integer usuarioId = obterUsuarioId();
+
+        Receita receita = receitaRepository
+            .findByIdReceitaAndUsuario_IdUsuario(idReceita, usuarioId)
             .orElseThrow(() -> new RuntimeException("Receita não encontrada"));
 
         return converterParaResponse(receita);
@@ -77,7 +101,10 @@ public class ReceitaService {
             Integer idReceita,
             ReceitaRequest request) {
 
-        Receita receita = receitaRepository.findById(idReceita)
+        Integer usuarioId = obterUsuarioId();
+
+        Receita receita = receitaRepository
+            .findByIdReceitaAndUsuario_IdUsuario(idReceita, usuarioId)
             .orElseThrow(() -> new RuntimeException("Receita não encontrada"));
 
         Categoria categoria = categoriaRepository.findById(request.getCategoriaId())
@@ -100,7 +127,10 @@ public class ReceitaService {
 
     public void excluirReceita(Integer idReceita) {
 
-        Receita receita = receitaRepository.findById(idReceita)
+        Integer usuarioId = obterUsuarioId();
+
+        Receita receita = receitaRepository
+            .findByIdReceitaAndUsuario_IdUsuario(idReceita, usuarioId)
             .orElseThrow(() -> new RuntimeException("Receita não encontrada"));
 
         receitaRepository.delete(receita);

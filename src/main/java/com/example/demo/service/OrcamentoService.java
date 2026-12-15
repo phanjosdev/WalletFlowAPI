@@ -9,6 +9,9 @@ import com.example.demo.enums.TipoCategoria;
 import com.example.demo.model.Usuario;
 import com.example.demo.repository.CategoriaRepository;
 import com.example.demo.repository.OrcamentoRepository;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,6 +27,13 @@ public class OrcamentoService {
             CategoriaRepository categoriaRepository) {
         this.orcamentoRepository = orcamentoRepository;
         this.categoriaRepository = categoriaRepository;
+    }
+
+    private Integer obterUsuarioId() {
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        return (Integer) authentication.getPrincipal();
     }
 
     public OrcamentoResponse criarOrcamento(OrcamentoRequest request, Usuario usuario) {
@@ -48,14 +58,19 @@ public class OrcamentoService {
     }
 
     public List<OrcamentoResponse> listarOrcamentos() {
-        return orcamentoRepository.findAll()
+        Integer usuarioId = obterUsuarioId();
+
+        return orcamentoRepository.findAllByUsuario_IdUsuario(usuarioId)
                 .stream()
                 .map(this::converterParaResponse)
                 .toList();
     }
 
     public OrcamentoResponse buscarPorId(Integer id) {
-        Orcamento orcamento = orcamentoRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        Orcamento orcamento = orcamentoRepository
+                .findByIdOrcamentoAndUsuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Orçamento não encontrado."));
 
         return converterParaResponse(orcamento);
@@ -65,7 +80,10 @@ public class OrcamentoService {
             Integer id,
             OrcamentoRequest request) {
 
-        Orcamento orcamento = orcamentoRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        Orcamento orcamento = orcamentoRepository
+                .findByIdOrcamentoAndUsuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Orçamento não encontrado."));
 
         Categoria categoria = categoriaRepository.findById(request.getCategoriaId())
@@ -86,7 +104,10 @@ public class OrcamentoService {
     }
 
     public void excluirOrcamento(Integer id) {
-        Orcamento orcamento = orcamentoRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        Orcamento orcamento = orcamentoRepository
+                .findByIdOrcamentoAndUsuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Orçamento não encontrado."));
 
         orcamentoRepository.delete(orcamento);

@@ -6,6 +6,9 @@ import com.example.demo.dto.MetaFinanceiraResponse;
 import com.example.demo.model.MetaFinanceira;
 import com.example.demo.model.Usuario;
 import com.example.demo.repository.MetaFinanceiraRepository;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -18,6 +21,11 @@ public class MetaFinanceiraService {
 
     public MetaFinanceiraService(MetaFinanceiraRepository metaFinanceiraRepository) {
         this.metaFinanceiraRepository = metaFinanceiraRepository;
+    }
+
+    private Integer obterUsuarioId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return (Integer) authentication.getPrincipal();
     }
 
     public MetaFinanceiraResponse criarMeta(MetaFinanceiraRequest request, Usuario usuario) {
@@ -34,21 +42,29 @@ public class MetaFinanceiraService {
     }
 
     public List<MetaFinanceiraResponse> listarMetas() {
-        return metaFinanceiraRepository.findAll()
+        Integer usuarioId = obterUsuarioId();
+
+        return metaFinanceiraRepository.findAllByUsuario_IdUsuario(usuarioId)
                 .stream()
                 .map(this::converterParaResponse)
                 .toList();
     }
 
     public MetaFinanceiraResponse buscarPorId(Integer id) {
-        MetaFinanceira meta = metaFinanceiraRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        MetaFinanceira meta = metaFinanceiraRepository
+                .findByIdMetaAndUsuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Meta não encontrada."));
 
         return converterParaResponse(meta);
     }
 
     public MetaFinanceiraResponse atualizarMeta(Integer id, MetaFinanceiraRequest request) {
-        MetaFinanceira meta = metaFinanceiraRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        MetaFinanceira meta = metaFinanceiraRepository
+                .findByIdMetaAndUsuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Meta não encontrada."));
 
         meta.setNomeMeta(request.getNomeMeta());
@@ -61,7 +77,10 @@ public class MetaFinanceiraService {
     }
 
     public void excluirMeta(Integer id) {
-        MetaFinanceira meta = metaFinanceiraRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        MetaFinanceira meta = metaFinanceiraRepository
+                .findByIdMetaAndUsuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Meta não encontrada."));
 
         metaFinanceiraRepository.delete(meta);

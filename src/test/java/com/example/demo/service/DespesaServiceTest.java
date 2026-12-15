@@ -1,3 +1,4 @@
+
 package com.example.demo.service;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,12 +11,14 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.example.demo.dto.DespesaRequest;
@@ -29,24 +32,40 @@ import com.example.demo.repository.UsuarioRepository;
 
 @ExtendWith(MockitoExtension.class)
 class DespesaServiceTest {
-    @Mock DespesaRepository despesaRepository;
-    @Mock CategoriaRepository categoriaRepository;
-    @Mock UsuarioRepository usuarioRepository;
-    @InjectMocks DespesaService service;
+
+    @Mock
+    DespesaRepository despesaRepository;
+
+    @Mock
+    CategoriaRepository categoriaRepository;
+
+    @Mock
+    UsuarioRepository usuarioRepository;
+
+    @InjectMocks
+    DespesaService service;
+
+    private final Integer usuarioId = 7;
+
+    @BeforeEach
+    void configurarAutenticacao() {
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+
+        context.setAuthentication(
+            new UsernamePasswordAuthenticationToken(usuarioId, null)
+        );
+
+        SecurityContextHolder.setContext(context);
+    }
 
     @AfterEach
     void limparContexto() {
         SecurityContextHolder.clearContext();
     }
 
-    private void autenticar() {
-        SecurityContextHolder.getContext().setAuthentication(
-            new UsernamePasswordAuthenticationToken(7, null, List.of()));
-    }
-
     private Usuario usuario() {
         Usuario u = new Usuario();
-        u.setIdUsuario(7);
+        u.setIdUsuario(usuarioId);
         return u;
     }
 
@@ -82,95 +101,156 @@ class DespesaServiceTest {
 
     @Test
     void deveCriarDespesaAssociadaAoUsuarioAutenticado() {
-        autenticar();
-        when(usuarioRepository.findById(7)).thenReturn(Optional.of(usuario()));
-        when(categoriaRepository.findById(1)).thenReturn(Optional.of(categoria()));
-        when(despesaRepository.save(any(Despesa.class))).thenAnswer(inv -> {
-            Despesa d = inv.getArgument(0);
-            d.setIdDespesa(10);
-            return d;
-        });
+        when(usuarioRepository.findById(usuarioId))
+            .thenReturn(Optional.of(usuario()));
+
+        when(categoriaRepository.findById(1))
+            .thenReturn(Optional.of(categoria()));
+
+        when(despesaRepository.save(any(Despesa.class)))
+            .thenAnswer(inv -> {
+                Despesa d = inv.getArgument(0);
+                d.setIdDespesa(10);
+                return d;
+            });
 
         var response = service.criarDespesa(request());
 
         assertEquals(10, response.id());
-        verify(despesaRepository).save(argThat(d -> d.getUsuario().getIdUsuario().equals(7)));
+
+        verify(despesaRepository).save(argThat(d ->
+            d.getUsuario().getIdUsuario().equals(usuarioId)
+        ));
     }
 
     @Test
     void deveFalharQuandoUsuarioNaoExistir() {
-        autenticar();
-        when(usuarioRepository.findById(7)).thenReturn(Optional.empty());
+        when(usuarioRepository.findById(usuarioId))
+            .thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class, () -> service.criarDespesa(request()));
+        assertThrows(
+            RuntimeException.class,
+            () -> service.criarDespesa(request())
+        );
+
         verify(despesaRepository, never()).save(any());
     }
 
     @Test
     void deveFalharQuandoCategoriaNaoExistir() {
-        autenticar();
-        when(usuarioRepository.findById(7)).thenReturn(Optional.of(usuario()));
-        when(categoriaRepository.findById(1)).thenReturn(Optional.empty());
+        when(usuarioRepository.findById(usuarioId))
+            .thenReturn(Optional.of(usuario()));
 
-        assertThrows(RuntimeException.class, () -> service.criarDespesa(request()));
+        when(categoriaRepository.findById(1))
+            .thenReturn(Optional.empty());
+
+        assertThrows(
+            RuntimeException.class,
+            () -> service.criarDespesa(request())
+        );
+
         verify(despesaRepository, never()).save(any());
     }
 
     @Test
     void deveFalharQuandoCategoriaForDeReceita() {
-        autenticar();
         Categoria c = categoria();
         c.setTipoCategoria(TipoCategoria.RECEITA);
-        when(usuarioRepository.findById(7)).thenReturn(Optional.of(usuario()));
-        when(categoriaRepository.findById(1)).thenReturn(Optional.of(c));
 
-        assertThrows(RuntimeException.class, () -> service.criarDespesa(request()));
+        when(usuarioRepository.findById(usuarioId))
+            .thenReturn(Optional.of(usuario()));
+
+        when(categoriaRepository.findById(1))
+            .thenReturn(Optional.of(c));
+
+        assertThrows(
+            RuntimeException.class,
+            () -> service.criarDespesa(request())
+        );
+
         verify(despesaRepository, never()).save(any());
     }
 
     @Test
-    void deveListarDespesas() {
-        when(despesaRepository.findAll()).thenReturn(List.of(despesa()));
+    void deveListarDespesasDoUsuarioAutenticado() {
+        when(despesaRepository.findAllByUsuario_IdUsuario(usuarioId))
+            .thenReturn(List.of(despesa()));
+
         assertEquals(1, service.listarDespesas().size());
+
+        verify(despesaRepository)
+            .findAllByUsuario_IdUsuario(usuarioId);
     }
 
     @Test
-    void deveBuscarDespesa() {
-        when(despesaRepository.findById(10)).thenReturn(Optional.of(despesa()));
-        assertEquals("Mercado", service.buscarDespesaPorId(10).nome());
+    void deveBuscarDespesaDoUsuarioAutenticado() {
+        when(despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(10, usuarioId))
+            .thenReturn(Optional.of(despesa()));
+
+        assertEquals(
+            "Mercado",
+            service.buscarDespesaPorId(10).nome()
+        );
     }
 
     @Test
-    void deveFalharAoBuscarDespesaInexistente() {
-        when(despesaRepository.findById(99)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> service.buscarDespesaPorId(99));
+    void deveFalharAoBuscarDespesaDeOutroUsuarioOuInexistente() {
+        when(despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(99, usuarioId))
+            .thenReturn(Optional.empty());
+
+        assertThrows(
+            RuntimeException.class,
+            () -> service.buscarDespesaPorId(99)
+        );
     }
 
     @Test
-    void deveAtualizarDespesa() {
+    void deveAtualizarDespesaDoUsuarioAutenticado() {
         Despesa existente = despesa();
-        when(despesaRepository.findById(10)).thenReturn(Optional.of(existente));
-        when(categoriaRepository.findById(1)).thenReturn(Optional.of(categoria()));
-        when(despesaRepository.save(any(Despesa.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        when(despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(10, usuarioId))
+            .thenReturn(Optional.of(existente));
+
+        when(categoriaRepository.findById(1))
+            .thenReturn(Optional.of(categoria()));
+
+        when(despesaRepository.save(any(Despesa.class)))
+            .thenAnswer(inv -> inv.getArgument(0));
 
         var response = service.atualizarDespesa(10, request());
 
         assertEquals("Mercado", response.nome());
+
         verify(despesaRepository).save(existente);
     }
 
     @Test
-    void deveExcluirDespesa() {
+    void deveExcluirDespesaDoUsuarioAutenticado() {
         Despesa existente = despesa();
-        when(despesaRepository.findById(10)).thenReturn(Optional.of(existente));
+
+        when(despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(10, usuarioId))
+            .thenReturn(Optional.of(existente));
+
         service.excluirDespesa(10);
+
         verify(despesaRepository).delete(existente);
     }
 
     @Test
-    void deveFalharAoExcluirDespesaInexistente() {
-        when(despesaRepository.findById(99)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> service.excluirDespesa(99));
+    void deveFalharAoExcluirDespesaDeOutroUsuarioOuInexistente() {
+        when(despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(99, usuarioId))
+            .thenReturn(Optional.empty());
+
+        assertThrows(
+            RuntimeException.class,
+            () -> service.excluirDespesa(99)
+        );
+
         verify(despesaRepository, never()).delete(any());
     }
 }

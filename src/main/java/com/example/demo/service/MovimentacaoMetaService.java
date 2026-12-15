@@ -8,6 +8,9 @@ import com.example.demo.model.MetaFinanceira;
 import com.example.demo.model.MovimentacaoMeta;
 import com.example.demo.repository.MetaFinanceiraRepository;
 import com.example.demo.repository.MovimentacaoMetaRepository;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -26,11 +29,21 @@ public class MovimentacaoMetaService {
         this.metaFinanceiraRepository = metaFinanceiraRepository;
     }
 
+    private Integer obterUsuarioId() {
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        return (Integer) authentication.getPrincipal();
+    }
+
     public MovimentacaoMetaResponse criarMovimentacao(
             Integer idMeta,
             MovimentacaoMetaRequest request) {
 
-        MetaFinanceira meta = metaFinanceiraRepository.findById(idMeta)
+        Integer usuarioId = obterUsuarioId();
+
+        MetaFinanceira meta = metaFinanceiraRepository
+                .findByIdMetaAndUsuario_IdUsuario(idMeta, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Meta não encontrada."));
 
         BigDecimal saldoAtual = calcularSaldo(meta);
@@ -54,7 +67,10 @@ public class MovimentacaoMetaService {
     }
 
     public List<MovimentacaoMetaResponse> listarPorMeta(Integer idMeta) {
-        MetaFinanceira meta = metaFinanceiraRepository.findById(idMeta)
+        Integer usuarioId = obterUsuarioId();
+
+        MetaFinanceira meta = metaFinanceiraRepository
+                .findByIdMetaAndUsuario_IdUsuario(idMeta, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Meta não encontrada."));
 
         return movimentacaoMetaRepository.findByMetaFinanceira(meta)
@@ -64,14 +80,20 @@ public class MovimentacaoMetaService {
     }
 
     public MovimentacaoMetaResponse buscarPorId(Integer id) {
-        MovimentacaoMeta movimentacao = movimentacaoMetaRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        MovimentacaoMeta movimentacao = movimentacaoMetaRepository
+                .findByIdMovimentacaoAndMetaFinanceira_Usuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Movimentação não encontrada."));
 
         return converterParaResponse(movimentacao);
     }
 
     public void excluirMovimentacao(Integer id) {
-        MovimentacaoMeta movimentacao = movimentacaoMetaRepository.findById(id)
+        Integer usuarioId = obterUsuarioId();
+
+        MovimentacaoMeta movimentacao = movimentacaoMetaRepository
+                .findByIdMovimentacaoAndMetaFinanceira_Usuario_IdUsuario(id, usuarioId)
                 .orElseThrow(() -> new RuntimeException("Movimentação não encontrada."));
 
         movimentacaoMetaRepository.delete(movimentacao);
@@ -94,7 +116,9 @@ public class MovimentacaoMetaService {
         return adicoes.subtract(retiradas);
     }
 
-    private MovimentacaoMetaResponse converterParaResponse(MovimentacaoMeta movimentacao) {
+    private MovimentacaoMetaResponse converterParaResponse(
+            MovimentacaoMeta movimentacao) {
+
         return new MovimentacaoMetaResponse(
                 movimentacao.getIdMovimentacao(),
                 movimentacao.getValor(),

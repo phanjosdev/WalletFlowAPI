@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -21,6 +22,7 @@ public class MetaFinanceiraRequest {
     @Digits(integer = 10, fraction = 2)
     private BigDecimal valorObjetivo;
 
+    @FutureOrPresent
     private LocalDate dataLimite;
 
     public String getNomeMeta() {

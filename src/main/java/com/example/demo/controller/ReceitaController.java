@@ -1,3 +1,4 @@
+
 package com.example.demo.controller;
 
 import com.example.demo.dto.ReceitaResponse;
@@ -5,6 +6,8 @@ import com.example.demo.dto.ReceitaRequest;
 import com.example.demo.service.ReceitaService;
 
 import java.util.List;
+
+import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,26 +29,25 @@ public class ReceitaController {
     }
 
     @PostMapping
-    public ReceitaResponse criarReceita(@RequestBody ReceitaRequest request){
+    public ReceitaResponse criarReceita(@Valid @RequestBody ReceitaRequest request) {
         return receitaService.criarReceita(request);
     }
 
     @GetMapping
-    public List<ReceitaResponse> listarReceita(){
+    public List<ReceitaResponse> listarReceita() {
         return receitaService.listarReceitas();
     }
 
     @PutMapping("/{id}")
-    public ReceitaResponse atualizarReceita
-    (@PathVariable Integer id, @RequestBody ReceitaRequest request)
-    {return receitaService.atualizarReceita(id, request);}
+    public ReceitaResponse atualizarReceita(
+            @PathVariable Integer id,
+            @Valid @RequestBody ReceitaRequest request) {
+
+        return receitaService.atualizarReceita(id, request);
+    }
 
     @DeleteMapping("/{id}")
-    public void excluirReceita(@PathVariable Integer id){
+    public void excluirReceita(@PathVariable Integer id) {
         receitaService.excluirReceita(id);
     }
-    
-
-
-
 }

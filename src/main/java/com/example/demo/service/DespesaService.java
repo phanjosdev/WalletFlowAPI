@@ -34,15 +34,19 @@ public class DespesaService {
         this.usuarioRepository = usuarioRepository;
     }
 
+    private Integer obterUsuarioId() {
+        Authentication authentication =
+            SecurityContextHolder.getContext().getAuthentication();
+
+        return (Integer) authentication.getPrincipal();
+    }
+
     public DespesaResponse criarDespesa(DespesaRequest request) {
 
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
-
-        Integer usuarioId = (Integer) authentication.getPrincipal();
+        Integer usuarioId = obterUsuarioId();
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+            .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         Categoria categoria = categoriaRepository.findById(request.getCategoriaId())
             .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
@@ -61,39 +65,21 @@ public class DespesaService {
 
         Despesa despesaSalva = despesaRepository.save(despesa);
 
-        DespesaResponse response = new DespesaResponse(
-            despesaSalva.getIdDespesa(),
-            despesaSalva.getNome(),
-            despesaSalva.getValor(),
-            despesaSalva.getData(),
-            despesaSalva.getObservacao(),
-            despesaSalva.getCategoria().getIdCategoria(),
-            despesaSalva.getCategoria().getNomeCategoria()
-        );
-
-        return response;
+        return converterParaResponse(despesaSalva);
     }
 
     public List<DespesaResponse> listarDespesas() {
 
-        List<Despesa> despesas = despesaRepository.findAll();
+        Integer usuarioId = obterUsuarioId();
+
+        List<Despesa> despesas =
+            despesaRepository.findAllByUsuario_IdUsuario(usuarioId);
+
         List<DespesaResponse> responses = new ArrayList<>();
 
         for (int i = 0; i < despesas.size(); i++) {
-
             Despesa despesa = despesas.get(i);
-
-            DespesaResponse response = new DespesaResponse(
-                despesa.getIdDespesa(),
-                despesa.getNome(),
-                despesa.getValor(),
-                despesa.getData(),
-                despesa.getObservacao(),
-                despesa.getCategoria().getIdCategoria(),
-                despesa.getCategoria().getNomeCategoria()
-            );
-
-            responses.add(response);
+            responses.add(converterParaResponse(despesa));
         }
 
         return responses;
@@ -101,25 +87,23 @@ public class DespesaService {
 
     public DespesaResponse buscarDespesaPorId(Integer idDespesa) {
 
-        Despesa despesa = despesaRepository.findById(idDespesa)
+        Integer usuarioId = obterUsuarioId();
+
+        Despesa despesa = despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(idDespesa, usuarioId)
             .orElseThrow(() -> new RuntimeException("Despesa não encontrada"));
 
-        DespesaResponse response = new DespesaResponse(
-            despesa.getIdDespesa(),
-            despesa.getNome(),
-            despesa.getValor(),
-            despesa.getData(),
-            despesa.getObservacao(),
-            despesa.getCategoria().getIdCategoria(),
-            despesa.getCategoria().getNomeCategoria()
-        );
-
-        return response;
+        return converterParaResponse(despesa);
     }
 
-    public DespesaResponse atualizarDespesa(Integer idDespesa, DespesaRequest request) {
+    public DespesaResponse atualizarDespesa(
+            Integer idDespesa,
+            DespesaRequest request) {
 
-        Despesa despesa = despesaRepository.findById(idDespesa)
+        Integer usuarioId = obterUsuarioId();
+
+        Despesa despesa = despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(idDespesa, usuarioId)
             .orElseThrow(() -> new RuntimeException("Despesa não encontrada"));
 
         Categoria categoria = categoriaRepository.findById(request.getCategoriaId())
@@ -137,24 +121,30 @@ public class DespesaService {
 
         Despesa despesaSalva = despesaRepository.save(despesa);
 
-        DespesaResponse response = new DespesaResponse(
-            despesaSalva.getIdDespesa(),
-            despesaSalva.getNome(),
-            despesaSalva.getValor(),
-            despesaSalva.getData(),
-            despesaSalva.getObservacao(),
-            despesaSalva.getCategoria().getIdCategoria(),
-            despesaSalva.getCategoria().getNomeCategoria()
-        );
-
-        return response;
+        return converterParaResponse(despesaSalva);
     }
 
     public void excluirDespesa(Integer idDespesa) {
 
-        Despesa despesa = despesaRepository.findById(idDespesa)
+        Integer usuarioId = obterUsuarioId();
+
+        Despesa despesa = despesaRepository
+            .findByIdDespesaAndUsuario_IdUsuario(idDespesa, usuarioId)
             .orElseThrow(() -> new RuntimeException("Despesa não encontrada"));
 
         despesaRepository.delete(despesa);
+    }
+
+    private DespesaResponse converterParaResponse(Despesa despesa) {
+
+        return new DespesaResponse(
+            despesa.getIdDespesa(),
+            despesa.getNome(),
+            despesa.getValor(),
+            despesa.getData(),
+            despesa.getObservacao(),
+            despesa.getCategoria().getIdCategoria(),
+            despesa.getCategoria().getNomeCategoria()
+        );
     }
 }

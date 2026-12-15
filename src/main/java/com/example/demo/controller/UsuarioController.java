@@ -1,6 +1,8 @@
 
 package com.example.demo.controller;
 
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,14 +26,14 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public UsuarioResponse criarUsuario(@RequestBody UsuarioRequest request) {
+    public UsuarioResponse criarUsuario(@Valid @RequestBody UsuarioRequest request) {
         return usuarioService.criarUsuario(request);
     }
 
     @PutMapping("/{id}")
     public UsuarioResponse atualizarUsuario(
             @PathVariable Integer id,
-            @RequestBody UsuarioRequest request) {
+            @Valid @RequestBody UsuarioRequest request) {
 
         return usuarioService.atualizarUsuario(id, request);
     }
