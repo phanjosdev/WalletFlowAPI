@@ -7,12 +7,17 @@ CREATE TABLE IF NOT EXISTS usuario (
     datanasc_usuario  DATE         NOT NULL
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS uk_usuario_email_lower
+ON usuario (LOWER(email_usuario));
+
+
 CREATE TABLE IF NOT EXISTS categorias (
     id_categoria    SERIAL PRIMARY KEY,
     nome_categoria  VARCHAR(255) NOT NULL,
     tipo_categoria  VARCHAR(10)  NOT NULL
         CHECK (tipo_categoria IN ('RECEITA', 'DESPESA'))
 );
+
 
 CREATE TABLE IF NOT EXISTS receita (
     id_receita          SERIAL PRIMARY KEY,
@@ -26,6 +31,7 @@ CREATE TABLE IF NOT EXISTS receita (
         REFERENCES usuario (id_usuario)
 );
 
+
 CREATE TABLE IF NOT EXISTS despesa (
     id_despesa          SERIAL PRIMARY KEY,
     nome_despesa        VARCHAR(100)   NOT NULL,
@@ -38,6 +44,7 @@ CREATE TABLE IF NOT EXISTS despesa (
         REFERENCES usuario (id_usuario)
 );
 
+
 CREATE TABLE IF NOT EXISTS meta_financeira (
     id_meta        SERIAL PRIMARY KEY,
     nome_meta      VARCHAR(100)   NOT NULL,
@@ -46,6 +53,7 @@ CREATE TABLE IF NOT EXISTS meta_financeira (
     usuario_id     INTEGER        NOT NULL
         REFERENCES usuario (id_usuario)
 );
+
 
 CREATE TABLE IF NOT EXISTS movimentacao_meta (
     id_movimentacao    SERIAL PRIMARY KEY,
@@ -56,6 +64,7 @@ CREATE TABLE IF NOT EXISTS movimentacao_meta (
     meta_id            INTEGER        NOT NULL
         REFERENCES meta_financeira (id_meta)
 );
+
 
 CREATE TABLE IF NOT EXISTS orcamento (
     id_orcamento    SERIAL PRIMARY KEY,

@@ -1,6 +1,8 @@
 
 package com.example.demo.exception;
 
+import com.example.demo.exception.EmailJaCadastradoException;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -104,6 +106,16 @@ public class GlobalExceptionHandler {
         return criarResposta(
                 HttpStatus.FORBIDDEN,
                 "Você não tem permissão para acessar este recurso."
+        );
+    }
+
+    @ExceptionHandler(EmailJaCadastradoException.class)
+    public ResponseEntity<Map<String, Object>> tratarEmailDuplicado(
+            EmailJaCadastradoException exception) {
+
+        return criarResposta(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
         );
     }
 }
